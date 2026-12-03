@@ -11,6 +11,9 @@ on:
   push:
     paths: ['test/e2e-live.py', '.github/workflows/e2e-live.yml']
 
+permissions:
+  contents: write
+
 jobs:
   e2e:
     runs-on: ubuntu-latest
@@ -40,3 +43,13 @@ jobs:
         with:
           name: e2e-output
           path: test/out/
+      - name: Publish output to the e2e-output branch
+        if: always()
+        run: |
+          cd test/out
+          git init -q -b e2e-output
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -qm "e2e output ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" e2e-output
