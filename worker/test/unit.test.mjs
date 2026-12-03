@@ -1,7 +1,7 @@
 // Offline tests with a mocked Pinterest:  node --test worker/test/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { parseBoardPath, normalizePin } from '../src/index.js';
+import worker, { parseBoardPath, normalizePin, imageSignature } from '../src/index.js';
 
 const env = { ALLOWED_ORIGINS: 'https://haehnel-robin.github.io' };
 const realFetch = globalThis.fetch;
@@ -36,6 +36,8 @@ test('normalizePin', () => {
   assert.equal(p.w, 1200);
   assert.equal(p.o, 'https://i.pinimg.com/originals/aa/bb/cc/h.png');
   assert.equal(p.t, 'Hi');
+  assert.equal(imageSignature('https://i.pinimg.com/736x/11/5e/33/115e338f4f0bf8d99fa87a615155d4b8.jpg'), '115e338f4f0bf8d99fa87a615155d4b8');
+  assert.equal(normalizePin({ id: 'e1_x', image_signature: 'ABC', images: { '736x': { url: 'https://i.pinimg.com/736x/a.jpg' } } }).sig, 'ABC');
   assert.equal(normalizePin({ id: 1, type: 'story' }), null);
   assert.equal(normalizePin({ id: 1, images: {} }), null);
 });

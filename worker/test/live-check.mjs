@@ -45,6 +45,23 @@ for (const sections of ['1', '0']) {
 if (board.body.sectionCount) {
   const s = await call(`/api/sections?board_id=${board.body.id}&path=${encodeURIComponent(board.body.path)}`);
   console.log('SECTIONS', s.status, JSON.stringify(s.body).slice(0, 600));
+  let sectionTotal = 0;
+  for (const sec of s.body.sections || []) {
+    let bm = null;
+    let n = 0;
+    do {
+      const q = new URLSearchParams({ section_id: sec.id, path: board.body.path, size: '100' });
+      if (bm) q.set('bookmark', bm);
+      const r = await call('/api/pins?' + q);
+      if (r.status !== 200) { console.log('SECTION PINS ERROR', sec.title, r.status, r.body); break; }
+      n += r.body.pins.length;
+      bm = r.body.bookmark;
+      await sleep(500);
+    } while (bm);
+    sectionTotal += n;
+    console.log(`section “${sec.title}”: ${n} pins (Pinterest says ${sec.pinCount})`);
+  }
+  console.log('SECTION TOTAL', sectionTotal);
 }
 
 // Does i.pinimg.com send CORS headers itself?

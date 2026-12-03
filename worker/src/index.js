@@ -262,6 +262,12 @@ async function handleBoard(url) {
   });
 }
 
+/** "https://i.pinimg.com/736x/11/5e/33/115e…b8.jpg" → "115e…b8" (same for every size of one image) */
+export function imageSignature(url) {
+  const m = /\/([0-9a-f]{32})\.\w+(?:\?.*)?$/i.exec(String(url || ''));
+  return m ? m[1].toLowerCase() : null;
+}
+
 export function normalizePin(p) {
   if (!p || typeof p !== 'object' || !p.id) return null;
   if (p.type && p.type !== 'pin') return null; // skip ads/stories/etc.
@@ -283,6 +289,7 @@ export function normalizePin(p) {
     t: (p.grid_title || p.title || '').trim(),
     c: p.dominant_color || '',
     sec: (p.board_section && p.board_section.id) || null,
+    sig: p.image_signature || imageSignature(large.url),
   };
 }
 
@@ -471,6 +478,7 @@ const API_ALLOW = [
   { method: 'GET', re: /^user_account$/ },
   { method: 'GET', re: /^boards$/ },
   { method: 'POST', re: /^boards$/ },
+  { method: 'GET', re: /^boards\/\d+\/pins$/ },
   { method: 'GET', re: /^pins\/\d+$/ },
   { method: 'POST', re: /^pins\/\d+\/save$/ },
   { method: 'DELETE', re: /^pins\/\d+$/ },

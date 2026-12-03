@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f4ef">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Pin Review</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b4472e'/%3E%3Cpath d='M18 34l9 9 19-21' stroke='%23fff' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script src="vendor/jspdf.umd.min.js" defer></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <button id="btn-home" class="brand" type="button" aria-label="Start page">
+      <span class="brand-mark" aria-hidden="true">✓</span><span>Pin Review</span>
+    </button>
+    <div class="topbar-board" id="topbar-board"></div>
+    <button id="btn-settings" class="icon-btn" type="button" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm7.43-2.53c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.63a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1a7.3 7.3 0 0 0-1.69-.98l-.38-2.65A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.49.42l-.38 2.65c-.61.25-1.17.58-1.69.98l-2.49-1a.5.5 0 0 0-.61.22l-2 3.46a.5.5 0 0 0 .12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66a.5.5 0 0 0-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1.01c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65a7.3 7.3 0 0 0 1.69-.98l2.49 1.01c.22.08.49 0 .61-.22l2-3.46a.5.5 0 0 0-.12-.64l-2.11-1.66Z"/></svg>
+    </button>
+  </header>
+
+  <main id="main">
+    <!-- ============ START ============ -->
+    <section id="view-setup" class="view">
+      <div class="card hero">
+        <h1>Review a board in batches</h1>
+        <p class="muted">Paste a link to a public Pinterest board. You get a random batch of pins, tick the ones worth studying, and turn them into a study sheet.</p>
+
+        <form id="form-board" class="stack" novalidate>
+          <label class="field">
+            <span>Board link</span>
+            <input id="in-board" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://pin.it/…  or  pinterest.com/user/board/">
+          </label>
+          <div class="field-row">
+            <label class="field narrow">
+              <span>Batch size</span>
+              <input id="in-batch" type="number" inputmode="numeric" min="1" max="500" value="50">
+            </label>
+            <label class="check">
+              <input id="in-sections" type="checkbox">
+              <span>Include pins in board sections</span>
+            </label>
+          </div>
+          <button class="btn primary big" type="submit" id="btn-load">Load board</button>
+        </form>
+
+        <div id="load-status" class="load-status" hidden>
+          <div class="progress"><div id="load-bar"></div></div>
+          <div class="load-row">
+            <span id="load-text" class="muted"></span>
+            <button id="btn-cancel-load" class="btn ghost small" type="button">Cancel</button>
+          </div>
+        </div>
+        <p id="setup-error" class="error" role="alert" hidden></p>
+      </div>
+
+      <div class="card warn" id="no-worker" hidden>
+        <h2>One-time setup needed</h2>
+        <p>This site needs its small helper (a free Cloudflare Worker) to read Pinterest boards. Paste the Worker's address here — see the README for the 5-minute setup.</p>
+        <form id="form-worker" class="inline-form">
+          <input id="in-worker-quick" type="url" placeholder="https://pinterest-review.<you>.workers.dev" autocomplete="off" autocapitalize="off">
+          <button class="btn" type="submit">Save</button>
+        </form>
+        <p class="muted small">Just want to look around? <button id="btn-demo" class="linkish" type="button">Try the demo board</button></p>
+      </div>
+
+      <div class="card" id="recent-card" hidden>
+        <h2>Your boards</h2>
+        <ul id="recent-list" class="recent"></ul>
+      </div>
+    </section>
+
+    <!-- ============ REVIEW ============ -->
+    <section id="view-review" class="view" hidden>
+      <div class="subbar">
+        <div class="subbar-text">
+          <strong id="batch-title">Batch</strong>
+          <span id="batch-info" class="muted"></span>
+        </div>
+        <button id="btn-untick" class="btn ghost small" type="button">Untick all</button>
+      </div>
+      <p class="hint">Tap a picture to keep it. Tap <span class="hint-zoom">⤢</span> to look closer.</p>
+      <div id="grid" class="masonry"></div>
+      <div class="grid-end">
+        <p id="batch-summary" class="muted"></p>
+        <div class="grid-end-actions">
+          <button id="btn-to-keep" class="btn" type="button">Kept pins</button>
+          <button id="btn-next-bottom" class="btn primary" type="button">Next batch →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ KEPT ============ -->
+    <section id="view-keep" class="view" hidden>
+      <div class="subbar">
+        <div class="subbar-text">
+          <strong>Kept pins</strong>
+          <span id="keep-info" class="muted"></span>
+        </div>
+        <button id="btn-back-review" class="btn ghost small" type="button">← Back to batch</button>
+      </div>
+
+      <p id="keep-empty" class="empty" hidden>Nothing kept yet. Tick pictures in a batch and they collect here.</p>
+      <div id="keep-grid" class="masonry small-tiles"></div>
+
+      <div id="keep-actions" hidden>
+        <!-- Export -->
+        <div class="card">
+          <h2>Study sheet</h2>
+          <p class="muted small">All kept pictures, scaled to fit, with space for notes.</p>
+          <form id="form-export" class="export-grid">
+            <fieldset class="seg" role="radiogroup" aria-label="Format">
+              <label><input type="radio" name="format" value="pdf" checked><span>PDF</span></label>
+              <label><input type="radio" name="format" value="png"><span>PNG</span></label>
+            </fieldset>
+            <label class="field">
+              <span>Title</span>
+              <input name="title" type="text" autocomplete="off">
+            </label>
+            <div class="field-row wrap">
+              <label class="field">
+                <span>Paper</span>
+                <select name="paper">
+                  <option value="a4">A4</option>
+                  <option value="a3">A3</option>
+                  <option value="letter">Letter</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Orientation</span>
+                <select name="orientation">
+                  <option value="portrait">Portrait</option>
+                  <option value="landscape">Landscape</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Pictures per page</span>
+                <select name="perPage">
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="4">4</option>
+                  <option value="6">6</option>
+                  <option value="9">9</option>
+                  <option value="12">12</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Space for notes</span>
+                <select name="notes">
+                  <option value="none">None</option>
+                  <option value="small">Small</option>
+                  <option value="medium">Medium</option>
+                  <option value="large">Large</option>
+                </select>
+              </label>
+            </div>
+            <div class="field-row wrap">
+              <label class="check"><input type="checkbox" name="lines"><span>Ruled lines</span></label>
+              <label class="check"><input type="checkbox" name="titles"><span>Pin titles</span></label>
+            </div>
+            <div>
+              <div id="layout-preview" class="layout-preview" aria-hidden="true"></div>
+              <p id="layout-count" class="muted small"></p>
+            </div>
+            <button class="btn primary big" type="submit" id="btn-export">Create study sheet</button>
+          </form>
+          <div id="export-status" class="load-status" hidden>
+            <div class="progress"><div id="export-bar"></div></div>
+            <span id="export-text" class="muted"></span>
+          </div>
+          <div id="export-result" class="export-result" hidden></div>
+        </div>
+
+        <!-- Pinterest -->
+        <div class="card" id="pinterest-card">
+          <h2>Pinterest</h2>
+          <div id="pt-api"></div>
+          <details class="links">
+            <summary>Open the kept pins in Pinterest</summary>
+            <p class="muted small">Opens each pin, so you can save it to a board by hand.</p>
+            <ul id="pin-links" class="pin-links"></ul>
+            <button id="btn-copy-links" class="btn small" type="button">Copy all links</button>
+          </details>
+        </div>
+
+        <div class="card">
+          <h2>Done with these?</h2>
+          <p class="muted small">Clears the kept list for this board. Pins you have seen stay marked as seen.</p>
+          <button id="btn-clear-kept" class="btn danger" type="button">Clear kept pins</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom bar (review + kept views) -->
+  <nav class="bottombar" id="bottombar" hidden>
+    <button id="nav-review" class="tab" type="button">Batch</button>
+    <button id="nav-keep" class="tab" type="button">Kept <span class="badge" id="kept-count">0</span></button>
+    <button id="btn-next" class="btn primary" type="button">Next batch →</button>
+  </nav>
+
+  <!-- Lightbox -->
+  <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Pin viewer">
+    <div class="lb-top">
+      <span id="lb-count"></span>
+      <a id="lb-open" target="_blank" rel="noopener">Open on Pinterest ↗</a>
+      <button id="lb-close" class="icon-btn light" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="lb-stage" id="lb-stage">
+      <img id="lb-img" alt="">
+      <button id="lb-prev" class="lb-nav prev" type="button" aria-label="Previous">‹</button>
+      <button id="lb-next" class="lb-nav next" type="button" aria-label="Next">›</button>
+    </div>
+    <div class="lb-bottom">
+      <p id="lb-title" class="lb-title"></p>
+      <div class="lb-actions">
+        <button id="lb-hd" class="btn ghost light small" type="button">Load original</button>
+        <button id="lb-keep" class="btn keep-toggle" type="button">Keep</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <dialog id="dlg-settings" class="sheet">
+    <form method="dialog" class="stack" id="form-settings">
+      <h2>Settings</h2>
+      <label class="field">
+        <span>Helper Worker URL</span>
+        <input id="set-worker" type="url" placeholder="https://pinterest-review.<you>.workers.dev" autocomplete="off" autocapitalize="off">
+        <small class="muted" id="set-worker-status"></small>
+      </label>
+      <label class="field narrow">
+        <span>Batch size</span>
+        <input id="set-batch" type="number" min="1" max="500" inputmode="numeric">
+      </label>
+      <label class="check">
+        <input id="set-norepeat" type="checkbox">
+        <span>Show every pin once before any pin comes back</span>
+      </label>
+      <div id="set-board-tools" class="stack small-gap">
+        <h3>This board</h3>
+        <button id="btn-reload-board" class="btn small" type="button">Reload pins from Pinterest</button>
+        <button id="btn-reset-progress" class="btn small" type="button">Start over (forget seen pins)</button>
+      </div>
+      <div id="set-pt" class="stack small-gap" hidden>
+        <h3>Pinterest account</h3>
+        <button id="btn-pt-disconnect" class="btn small" type="button">Disconnect</button>
+      </div>
+      <h3>Everything</h3>
+      <button id="btn-wipe" class="btn small danger" type="button">Delete all data in this browser</button>
+      <div class="dlg-actions">
+        <button class="btn" value="cancel" type="submit">Cancel</button>
+        <button class="btn primary" value="save" id="btn-save-settings" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
