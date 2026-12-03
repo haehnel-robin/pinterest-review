@@ -1,0 +1,42 @@
+name: Live end-to-end test
+
+# Runs the site + Worker on GitHub's runner against a real board and uploads
+# screenshots and the exported study sheet as an artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      board_url:
+        description: 'Public Pinterest board link'
+        default: 'https://pin.it/7d5FV7lGt'
+  push:
+    paths: ['test/e2e-live.py', '.github/workflows/e2e-live.yml']
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - name: Start local Worker
+        run: |
+          PORT=8787 node worker/test/serve.mjs > worker.log 2>&1 &
+          sleep 2
+          curl -s http://127.0.0.1:8787/
+      - name: Run
+        env:
+          BOARD_URL: ${{ github.event.inputs.board_url || 'https://pin.it/7d5FV7lGt' }}
+        run: python3 test/e2e-live.py
+      - if: always()
+        run: tail -50 worker.log || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-output
+          path: test/out/
