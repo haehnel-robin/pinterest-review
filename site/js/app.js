@@ -18,7 +18,7 @@ state.settings = {
   workerUrl: CONFIG.workerUrl || '',
   batchSize: 50,
   noRepeats: true,
-  includeSections: false,
+  includeSections: true,
   ...(state.settings || {}),
 };
 if (!state.settings.workerUrl && CONFIG.workerUrl) state.settings.workerUrl = CONFIG.workerUrl;

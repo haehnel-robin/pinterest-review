@@ -14,7 +14,7 @@ How it works:
    - **Pinterest:** a link to each kept pin, plus (optional, see below) saving them to a new board and removing them from the original one.
    - **Clear kept pins:** empties the list when you're done with a batch.
 
-Ticking "Include pins in board sections" also loads the pins that sit inside a board's sections.
+"Include pins in board sections" is on by default. It also reads each section of the board; a picture that shows up both on the board and in a section is only counted once.
 
 ---
 
