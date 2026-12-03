@@ -1,0 +1,15 @@
+name = "pinterest-review"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+[vars]
+# Sites that may use this Worker (comma separated, no trailing slash).
+# The GitHub Pages site plus local testing.
+ALLOWED_ORIGINS = "https://haehnel-robin.github.io,http://localhost:8000"
+
+# Optional – only needed for "Save to a Pinterest board".
+# PINTEREST_CLIENT_ID is set here or as a secret; PINTEREST_CLIENT_SECRET must be a secret:
+#   npx wrangler secret put PINTEREST_CLIENT_SECRET
+# PINTEREST_CLIENT_ID = ""
+# Apps with Pinterest "Trial access" can only write to the sandbox:
+# PINTEREST_API_BASE = "https://api-sandbox.pinterest.com/v5"

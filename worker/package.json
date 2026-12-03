@@ -1,0 +1,5 @@
+{
+  "name": "pinterest-review-worker",
+  "private": true,
+  "type": "module"
+}
