@@ -21,6 +21,9 @@ jobs:
           node-version: 22
       - name: Unit tests
         run: node --test worker/test/unit.test.mjs
+      - name: Section probe
+        continue-on-error: true
+        run: node worker/test/section-probe.mjs
       - name: Live check against Pinterest
         continue-on-error: true
         run: node worker/test/live-check.mjs "${{ github.event.inputs.board_url || 'https://pin.it/7d5FV7lGt' }}"
