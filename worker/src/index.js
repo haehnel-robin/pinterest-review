@@ -78,6 +78,16 @@ export default {
 /* helpers                                                             */
 /* ------------------------------------------------------------------ */
 
+/** fetch with a timeout, so a slow Pinterest answer cannot hang a request forever */
+function fetchT(url, init = {}, ms = 20000) {
+  return fetch(url, { ...init, signal: AbortSignal.timeout(ms) }).catch((err) => {
+    if (err && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+      throw new HttpError(504, 'Pinterest did not answer in time. Please try again.');
+    }
+    throw err;
+  });
+}
+
 class HttpError extends Error {
   constructor(status, message, extra = {}) {
     super(message);
@@ -153,7 +163,7 @@ export async function resolveLink(input) {
     const isShort = host === 'pin.it' || host.endsWith('.pin.it') || current.pathname.startsWith('/url_shortener/');
     if (!isShort) throw new HttpError(400, 'Only Pinterest links (pinterest.com/… or pin.it/…) are supported.');
 
-    const res = await fetch(current.toString(), {
+    const res = await fetchT(current.toString(), {
       redirect: 'manual',
       headers: { 'User-Agent': UA, Accept: 'text/html,*/*' },
     });
@@ -188,7 +198,7 @@ async function pinterestResource(name, options, sourceUrl) {
     data: JSON.stringify({ options, context: {} }),
     _: String(Date.now()),
   });
-  const res = await fetch(`${WEB}/resource/${name}/get/?${params}`, {
+  const res = await fetchT(`${WEB}/resource/${name}/get/?${params}`, {
     headers: {
       'User-Agent': UA,
       Accept: 'application/json, text/javascript, */*, q=0.01',
@@ -346,7 +356,7 @@ async function handleImage(url) {
   if (t.protocol !== 'https:' || !/(^|\.)pinimg\.com$/.test(t.hostname)) {
     throw new HttpError(400, 'Only i.pinimg.com images can be proxied.');
   }
-  const res = await fetch(t.toString(), {
+  const res = await fetchT(t.toString(), {
     headers: { 'User-Agent': UA, Accept: 'image/avif,image/webp,image/*,*/*;q=0.8' },
     cf: { cacheEverything: true, cacheTtl: 7 * 86400 },
   });
@@ -433,7 +443,7 @@ async function oauthCallback(url, env) {
   }
 
   const code = url.searchParams.get('code');
-  const tokenRes = await fetch(`${apiBase(env)}/oauth/token`, {
+  const tokenRes = await fetchT(`${apiBase(env)}/oauth/token`, {
     method: 'POST',
     headers: {
       Authorization: 'Basic ' + btoa(`${env.PINTEREST_CLIENT_ID}:${env.PINTEREST_CLIENT_SECRET}`),
@@ -461,6 +471,7 @@ const API_ALLOW = [
   { method: 'GET', re: /^user_account$/ },
   { method: 'GET', re: /^boards$/ },
   { method: 'POST', re: /^boards$/ },
+  { method: 'GET', re: /^pins\/\d+$/ },
   { method: 'POST', re: /^pins\/\d+\/save$/ },
   { method: 'DELETE', re: /^pins\/\d+$/ },
 ];
@@ -479,7 +490,7 @@ async function handleApiProxy(request, url, env) {
     init.headers['Content-Type'] = 'application/json';
     init.body = await request.text();
   }
-  const res = await fetch(target, init);
+  const res = await fetchT(target, init);
   const text = await res.text();
   return new Response(text || '{}', {
     status: res.status,

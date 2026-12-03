@@ -12,6 +12,8 @@ const call = async (path) => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+console.log('Resolving', link, '…');
+setTimeout(() => { console.log('Timed out after 6 min'); process.exit(2); }, 6 * 60 * 1000).unref();
 const board = await call('/api/board?url=' + encodeURIComponent(link));
 console.log('BOARD', board.status, JSON.stringify(board.body, null, 2));
 if (board.status !== 200) process.exit(1);
