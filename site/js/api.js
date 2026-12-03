@@ -59,10 +59,12 @@ export async function loadBoard(api, link, { includeSections = false, onProgress
   const meta = await api.get('/api/board', { url: link }, { signal });
   const pins = [];
   const ids = new Set();
+  const sigs = new Set(); // the same picture saved twice only shows up once
   const add = (list, sectionTitle = null) => {
     for (const p of list) {
-      if (ids.has(p.id)) continue;
+      if (ids.has(p.id) || (p.sig && sigs.has(p.sig))) continue;
       ids.add(p.id);
+      if (p.sig) sigs.add(p.sig);
       if (sectionTitle) p.st = sectionTitle;
       pins.push(p);
     }
