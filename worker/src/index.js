@@ -306,7 +306,7 @@ async function handlePins(url) {
       currentFilter: -1,
       field_set_key: 'react_grid_pin',
       is_own_profile_pins: false,
-      page_size: size,
+      page_size: Math.min(size, 25), // sections reject larger pages ("Invalid parameters")
       redux_normalize_feed: true,
     };
     if (bookmark) options.bookmarks = [bookmark];
