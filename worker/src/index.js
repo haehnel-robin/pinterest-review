@@ -192,7 +192,7 @@ export function parseBoardPath(u) {
 /* Pinterest web resources                                             */
 /* ------------------------------------------------------------------ */
 
-async function pinterestResource(name, options, sourceUrl) {
+export async function pinterestResource(name, options, sourceUrl) {
   const params = new URLSearchParams({
     source_url: sourceUrl,
     data: JSON.stringify({ options, context: {} }),

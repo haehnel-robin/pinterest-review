@@ -56,3 +56,4 @@ if (first) {
   const prox = await worker.fetch(new Request('https://worker.test/img?u=' + encodeURIComponent(first.l), { headers: { Origin: 'https://x.test' } }), env, {});
   console.log('IMG PROXY', prox.status, prox.headers.get('content-type'), prox.headers.get('access-control-allow-origin'));
 }
+process.exit(0);
